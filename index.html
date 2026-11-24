@@ -151,23 +151,81 @@ Reply ONLY in these 4 sections, each starting with "## ":
 (which office or person to contact)
 If the document is unreadable or not an official/legal paper, say so clearly. Never invent anything.`};
 
+async function loadScript(src){
+  if(document.querySelector(`script[src="${src}"]`))return;
+  await new Promise((resolve,reject)=>{
+    const s=document.createElement("script");s.src=src;s.async=true;
+    s.onload=resolve;s.onerror=reject;document.head.appendChild(s);
+  });
+}
+
+async function readImageText(){
+  await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+  if(!window.Tesseract)return "";
+  const result=await window.Tesseract.recognize(imgBlob,lang==="urdu"?"urd+eng":"eng");
+  return (result&&result.data&&result.data.text||"").trim();
+}
+
+function decodeText(text){
+  const u=lang==="urdu";
+  const clean=text.replace(/\r/g," ").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+  const lower=clean.toLowerCase();
+  if(!clean)throw {message:u?"تصویر سے متن پڑھا نہ جا سکا۔ درست تصویر لگائیں یا متن پیسٹ کریں۔":"Could not read text from the image. Upload a clearer image or paste the text."};
+
+  const type=u?
+    (/agreement|contract|معاہد|قرض|loan/i.test(clean)?"معاہدہ یا قرضی دستاویز":
+     /bill|invoice|بل|فاتوره/i.test(clean)?"بل یا وصولی کا نوٹس":
+     /notice|court|summons|نوٹس|عدالت/i.test(clean)?"رسمی نوٹس یا عدالتی اطلاع":
+     /form|application|فارم|درخواست/i.test(clean)?"سرکاری یا ادارہ جاتی فارم":"رسمی یا کاروباری دستاویز"):
+    (/agreement|contract|loan/i.test(clean)?"Agreement or loan document":
+     /bill|invoice/i.test(clean)?"Bill or payment notice":
+     /notice|court|summons/i.test(clean)?"Official or court notice":
+     /form|application/i.test(clean)?"Government or organization form":"Official or business document");
+
+  const amounts=[...new Set(clean.match(/(?:Rs\.?|PKR|PKR\s*|₹|[$])\s*[0-9][0-9,]*(?:\.[0-9]+)?|[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:rupees|pkr)/gi)||[])].slice(0,8);
+  const dates=[...new Set(clean.match(/(?:\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b(?:\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[a-z]*\s+\d{2,4}\b)/gi)||[])].slice(0,8);
+
+  let steps;
+  let watch;
+  let ask;
+  if(u){
+    steps=amounts.length||dates.length?
+      `1. ذیل میں نوٹ شدہ نمبر یا تاریخ چیک کریں۔\n${amounts.length?"2. رقم: "+amounts.join("، ")+"\n":""}${dates.length?"3. تاریخ/ڈیڈ لائن: "+dates.join("، ")+ "\n":""}4. معلومات کی تصدیق اپنے ریکارڈ سے کریں۔`:
+      "1. دستاویز کو غور سے پڑھیں۔\n2. مطلوبہ فارم یا رقم کی معلومات جمع کریں۔\n3. دی گئی آخری تاریخ سے پہلے کارروائی کریں۔";
+    watch=(/late fee|penalty|interest|سرچارج|جرمان|سود|چارج/i.test(clean)?
+      "⚠ اضافی چارج، سود یا جرمانہ لکھا ہوا دکھائی دیتا ہے۔ ادائیگی سے پہلے رقم کی وضاحت طلب کریں۔":
+      "⚠ نام، رقم، تاریخ اور رقم وصول کرنے والے ادارے کی تصدیق کریں۔ مشکوک لنک یا نامعلوم اکاؤنٹ میں رقم نہ ڈالیں۔");
+    ask=/court|عدالت|summons/i.test(clean)? "عدالت یا متعلقہ فریق کے آفیشل دفتر سے":
+      /tax|فیڈر|بیل|بل/i.test(clean)? "متعلقہ کمپنی، ادارے یا عوامی سہولت مرکز سے":
+      "دستاویز جاری کرنے والے ادارے، دفتر یا مقررہ ہیلپ لائن سے";
+  }else{
+    steps=amounts.length||dates.length?
+      `1. Verify the names and details below.\n${amounts.length?"2. Amount(s): "+amounts.join(", ")+"\n":""}${dates.length?"3. Date/deadline: "+dates.join(", ")+"\n":""}4. Keep a copy of the document and proof of payment or submission.`:
+      "1. Read the document carefully.\n2. Collect any requested form or payment information.\n3. Complete the action before the stated deadline.";
+    watch=(/late fee|penalty|interest|surcharge/i.test(clean)?
+      "⚠ Extra charges, interest or penalties appear in the document. Ask for the full amount and reason before paying.":
+      "⚠ Verify the name, amount, date and issuing organization. Do not pay into an unknown account or follow a suspicious link.");
+    ask=/court|summons/i.test(clean)? "the court or the office named in the notice":
+      "the organization or office that issued the document";
+  }
+
+  const what=u?
+    `یہ ایک ${type} لگتی ہے۔ ${clean.slice(0,260).replace(/\n/g," ")}`:
+    `This appears to be a ${type.toLower}. The document says: ${clean.slice(0,260).replace(/\n/g," ")}`;
+
+  return `## ${u?"یہ کیا ہے":"What this is"}\n${what}\n\n## ${u?"آپ کو کیا کرنا ہے":"What you need to do"}\n${steps}\n\n## ${u?"کن چیزوں سے بچیں":"Watch out for"}\n${watch}\n\n## ${u?"کس سے پوچھیں":"Who to ask"}\n${ask}`;
+}
+
 go.addEventListener("click",async()=>{
   const t=$("txt").value.trim();
   if(!imgBlob&&!t){out.innerHTML="";const d=document.createElement("p");d.className="err note";d.textContent=T[lang].e1;out.appendChild(d);return}
   go.disabled=true;go.textContent=T[lang].busy;
   out.textContent="";
   try{
-    const sample=await claude.use("sample");
-    if(!sample){throw {message:T[lang].e2}}
-    const opts={cache:false,onText:({text})=>render(text)};
-    if(imgBlob){
-      const lim=await sample.limits();
-      if(lim&&lim.images)opts.images=[imgBlob];
-      else if(!t)throw {message:T[lang].e3}
-    }
-    const input=PROMPT()+(t?"\n\nDocument ka matn:\n"+t:"\n\nDocument is photo mein hai.");
-    const r=await sample(input,opts);
-    render(r.text);
+    let text=t;
+    if(!text&&imgBlob)text=await readImageText();
+    const result=decodeText(text);
+    render(result);
   }catch(e){
     const d=document.createElement("p");d.className="err note";
     d.textContent=e&&e.code==="not_granted"?T[lang].e4:(e&&e.message)||T[lang].e5;
