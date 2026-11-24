@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IAK – AI Document Decoder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap">
+<style>
+:root{--bg:#f6f8f5;--card:#fff;--ink:#16231b;--mute:#5d6b62;--accent:#0f7a4d;--accent-ink:#fff;--line:#dbe3dc;--warn:#fff3df;--warn-ink:#7a4a00;--ok:#e6f4ec;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--card:#17221c;--ink:#e8f0ea;--mute:#9db0a3;--accent:#3fc088;--accent-ink:#06150e;--line:#27372d;--warn:#3a2d12;--warn-ink:#ffd68a;--ok:#13291e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1713;--card:#17221c;--ink:#e8f0ea;--mute:#9db0a3;--accent:#3fc088;--accent-ink:#06150e;--line:#27372d;--warn:#3a2d12;--warn-ink:#ffd68a;--ok:#13291e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:8px 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:26px 12px;text-align:center;cursor:pointer;color:var(--mute)}
+.drop:hover{border-color:var(--accent)}
+.drop strong{color:var(--ink);display:block;font-size:1.05rem}
+#preview{max-width:100%;max-height:260px;border-radius:10px;display:none;margin:12px auto 0}
+textarea{width:100%;min-height:90px;margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:transparent;color:var(--ink);font:inherit;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.seg button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0}
+.seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#go{margin-left:auto;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+#go:disabled{opacity:.5;cursor:default}
+.sec{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--ok)}
+.sec.warn{background:var(--warn);color:var(--warn-ink)}
+.sec h3{margin:0 0 4px;font-size:1rem}
+.sec p{margin:0;white-space:pre-wrap}
+.note{font-size:.85rem;color:var(--mute);text-align:center}
+.err{color:#b3261e}
+.urdu{direction:rtl;text-align:right;font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;line-height:2.2}
+:root:root:root{--bg:#050814;--card:rgba(14,22,48,.62);--ink:#e6f1ff;--mute:#8aa0c8;--accent:#22e4ff;--accent-ink:#02060f;--line:rgba(80,140,255,.28);--warn:rgba(255,160,40,.1);--warn-ink:#ffc46b;--ok:rgba(34,228,255,.07);color-scheme:dark}
+body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.38),transparent 60%),radial-gradient(700px 500px at 0% 8%,rgba(34,228,255,.22),transparent 60%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(80,140,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(80,140,255,.08) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:radial-gradient(circle at 50% 0,#000,transparent 75%);mask-image:radial-gradient(circle at 50% 0,#000,transparent 75%)}
+main{position:relative}
+h1{margin:4px 0 6px}
+.logo{font-family:Orbitron,"Segoe UI",system-ui,sans-serif;font-weight:800;font-size:3rem;letter-spacing:.22em;background:linear-gradient(90deg,#22e4ff,#8b5cf6,#ff4ecd);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(34,228,255,.5))}
+.tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.75rem;letter-spacing:.28em;color:var(--accent);text-transform:uppercase;margin:12px 0 0;text-shadow:0 0 10px rgba(34,228,255,.6)}
+.card{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}
+.drop{position:relative;overflow:hidden;border-color:rgba(34,228,255,.45);background:rgba(34,228,255,.04)}
+.drop:hover{box-shadow:0 0 24px rgba(34,228,255,.25) inset}
+.drop::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,#22e4ff,transparent);box-shadow:0 0 14px #22e4ff;animation:scan 3.2s linear infinite}
+@keyframes scan{from{top:0}to{top:100%}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.drop::after{animation:none}.sec{animation:none!important}}
+textarea{background:rgba(5,8,20,.55)}
+.seg button.on{background:linear-gradient(90deg,#22e4ff,#8b5cf6);color:#02060f;border-color:transparent;box-shadow:0 0 14px rgba(34,228,255,.4)}
+#go{background:linear-gradient(90deg,#22e4ff,#8b5cf6);color:#02060f;box-shadow:0 0 22px rgba(34,228,255,.45)}
+.sec{border:1px solid var(--line);border-left:3px solid var(--accent);animation:rise .4s ease both}
+.sec.warn{border-left-color:#ffb020}
+.sec h3{color:var(--accent);letter-spacing:.03em}
+.sec.warn h3{color:#ffc46b}
+.err{color:#ff7a8a}
+</style>
+</head>
+<body>
+<main>
+  <p class="tag">// AI Document Decoder</p>
+  <h1><span class="logo">IAK</span></h1>
+  <p class="sub" id="sub"></p>
+
+  <div class="card">
+    <label class="drop" for="file"><strong id="d1"></strong><span id="d2"></span></label>
+    <input id="file" type="file" accept="image/*" hidden>
+    <img id="preview" alt="Chuni hui photo">
+    <textarea id="txt" placeholder="Ya document ka matn yahan paste karen (photo ke bajaye)"></textarea>
+    <div class="row">
+      <div class="seg" id="lang"><button class="on" data-l="urdu">اردو</button><button data-l="en">English</button></div>
+      <button id="go"></button>
+    </div>
+  </div>
+
+  <div id="out"></div>
+  <p class="note" id="note"></p>
+</main>
+
+<script>
+let imgBlob=null,lang="urdu";
+const T={
+ urdu:{sub:"کسی بھی سرکاری فارم، بل یا معاہدے کی تصویر ڈالیں۔ ہم اسے آسان زبان میں سمجھا دیں گے۔",d1:"📷 تصویر یہاں چنیں یا کھینچیں",d2:"بل، فارم، معاہدہ، نوٹس",ph:"یا دستاویز کا متن یہاں پیسٹ کریں",go:"سمجھاؤ",busy:"پڑھ رہا ہوں…",note:"یہ صرف سمجھنے میں مدد ہے، قانونی مشورہ نہیں۔ اہم فیصلوں سے پہلے وکیل سے پوچھیں۔",e1:"پہلے تصویر چنیں یا متن پیسٹ کریں۔",e2:"یہ فیچر اس وقت دستیاب نہیں۔ Claude میں کھول کر دوبارہ کوشش کریں۔",e3:"اس وقت تصویر سپورٹ نہیں، متن پیسٹ کریں۔",e4:"اجازت نہیں ملی، دوبارہ کوشش کریں۔",e5:"کچھ مسئلہ آ گیا، دوبارہ کوشش کریں۔"},
+ en:{sub:"Upload a photo of any government form, bill or agreement. We will explain it in plain words.",d1:"📷 Choose or drop a photo here",d2:"bill, form, agreement, notice",ph:"Or paste the document text here",go:"Explain it",busy:"Reading…",note:"This is only an aid to understanding, not legal advice. Ask a lawyer before important decisions.",e1:"Choose a photo or paste some text first.",e2:"This feature is not available right now. Open it inside Claude and try again.",e3:"Photos are not supported right now, please paste the text.",e4:"Permission was not granted, please try again.",e5:"Something went wrong, please try again."}
+};
+function applyUI(){const t=T[lang],u=lang==="urdu";
+ $("sub").textContent=t.sub;$("d1").textContent=t.d1;$("d2").textContent=t.d2;$("txt").placeholder=t.ph;$("go").textContent=t.go;$("note").textContent=t.note;
+ ["sub","txt","note"].forEach(i=>$(i).classList.toggle("urdu",u));}
+const $=id=>document.getElementById(id);
+const out=$("out"),go=$("go");
+applyUI();
+
+$("lang").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  lang=b.dataset.l;applyUI();
+  [...$("lang").children].forEach(x=>x.classList.toggle("on",x===b));
+});
+
+function shrink(file){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      const s=Math.min(1,1600/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");
+      c.width=img.width*s;c.height=img.height*s;
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      c.toBlob(b=>res(b||file),"image/jpeg",0.85);
+    };
+    img.onerror=()=>res(file);
+    img.src=URL.createObjectURL(file);
+  });
+}
+
+$("file").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  imgBlob=await shrink(f);
+  const p=$("preview");p.src=URL.createObjectURL(imgBlob);p.style.display="block";
+});
+
+function render(text){
+  out.textContent="";
+  const parts=text.split(/^##\s*/m).filter(s=>s.trim());
+  const card=document.createElement("div");card.className="card";
+  if(!parts.length){card.textContent=text;out.appendChild(card);return}
+  parts.forEach(p=>{
+    const nl=p.indexOf("\n");
+    const title=(nl<0?p:p.slice(0,nl)).trim();
+    const body=nl<0?"":p.slice(nl+1).trim();
+    const s=document.createElement("div");
+    s.className="sec"+(/watch|⚠|بچیں|خطر/i.test(title)?" warn":"");
+    if(lang==="urdu")s.classList.add("urdu");
+    const h=document.createElement("h3");h.textContent=title;
+    const b=document.createElement("p");b.textContent=body;
+    s.append(h,b);card.appendChild(s);
+  });
+  out.appendChild(card);
+}
+
+const PROMPT=()=>{const u=lang==="urdu";return `You help ordinary people in Pakistan understand official papers. Explain the document below (photo or text) in very simple words, as if to a relative who reads little.
+Reply language: ${u?"simple, clear Urdu in Urdu script":"simple, plain English"}.
+Reply ONLY in these 4 sections, each starting with "## ":
+## ${u?"یہ کیا ہے":"What this is"}
+(1-2 sentences: type and purpose)
+## ${u?"آپ کو کیا کرنا ہے":"What you need to do"}
+(short numbered steps; include amounts, dates and deadlines if present)
+## ${u?"کن چیزوں سے بچیں":"Watch out for"}
+(⚠ unfair terms, hidden charges, penalties, or signs of fraud)
+## ${u?"کس سے پوچھیں":"Who to ask"}
+(which office or person to contact)
+If the document is unreadable or not an official/legal paper, say so clearly. Never invent anything.`};
+
+go.addEventListener("click",async()=>{
+  const t=$("txt").value.trim();
+  if(!imgBlob&&!t){out.innerHTML="";const d=document.createElement("p");d.className="err note";d.textContent=T[lang].e1;out.appendChild(d);return}
+  go.disabled=true;go.textContent=T[lang].busy;
+  out.textContent="";
+  try{
+    const sample=await claude.use("sample");
+    if(!sample){throw {message:T[lang].e2}}
+    const opts={cache:false,onText:({text})=>render(text)};
+    if(imgBlob){
+      const lim=await sample.limits();
+      if(lim&&lim.images)opts.images=[imgBlob];
+      else if(!t)throw {message:T[lang].e3}
+    }
+    const input=PROMPT()+(t?"\n\nDocument ka matn:\n"+t:"\n\nDocument is photo mein hai.");
+    const r=await sample(input,opts);
+    render(r.text);
+  }catch(e){
+    const d=document.createElement("p");d.className="err note";
+    d.textContent=e&&e.code==="not_granted"?T[lang].e4:(e&&e.message)||T[lang].e5;
+    out.appendChild(d);
+  }finally{go.disabled=false;go.textContent=T[lang].go}
+});
+</script>
+</body>
+</html>
