@@ -183,7 +183,7 @@ function decodeText(text){
      /form|application/i.test(clean)?"Government or organization form":"Official or business document");
 
   const amounts=[...new Set(clean.match(/(?:Rs\.?|PKR|PKR\s*|₹|[$])\s*[0-9][0-9,]*(?:\.[0-9]+)?|[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:rupees|pkr)/gi)||[])].slice(0,8);
-  const dates=[...new Set(clean.match(/(?:\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b(?:\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[a-z]*\s+\d{2,4}\b)/gi)||[])].slice(0,8);
+  const dates=[...new Set(clean.match(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b\d{1,2}\s+[A-Za-z]+\s+\d{4}\b/gi)||[])].slice(0,8);
 
   let steps;
   let watch;
@@ -211,7 +211,7 @@ function decodeText(text){
 
   const what=u?
     `یہ ایک ${type} لگتی ہے۔ ${clean.slice(0,260).replace(/\n/g," ")}`:
-    `This appears to be a ${type.toLower}. The document says: ${clean.slice(0,260).replace(/\n/g," ")}`;
+    `This appears to be a ${type.toLowerCase()}. The document says: ${clean.slice(0,260).replace(/\n/g," ")}`;
 
   return `## ${u?"یہ کیا ہے":"What this is"}\n${what}\n\n## ${u?"آپ کو کیا کرنا ہے":"What you need to do"}\n${steps}\n\n## ${u?"کن چیزوں سے بچیں":"Watch out for"}\n${watch}\n\n## ${u?"کس سے پوچھیں":"Who to ask"}\n${ask}`;
 }
