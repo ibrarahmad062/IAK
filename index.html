@@ -70,7 +70,11 @@ h1,h2,h3,.logo{font-family:Manrope,system-ui,sans-serif;font-weight:700}
 .cc b{background:#0a2463;color:#fff;padding:6px 16px;border-radius:12px;margin-top:-18px;position:relative;font-size:16px}
 .cc span{font-size:14px}.cc i{font-style:normal;background:#0a2463;color:#fff;font-size:13px;font-weight:700;padding:5px 14px;border-radius:8px}
 .cc:hover i{background:#1a5cff}
-.brands{display:flex;gap:14px;align-items:center;background:#0a2463;border-radius:18px;padding:14px 18px;margin:0 0 26px;color:#fff;overflow-x:auto}
+.brands{display:flex;gap:14px;align-items:center;background:#0a2463;border-radius:18px;padding:14px 18px 8px;margin:0 0 26px;color:#fff;overflow-x:auto;overflow-y:hidden;cursor:ew-resize;scrollbar-gutter:stable;overscroll-behavior-inline:contain;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#82a7ff #173a82}
+.brands::-webkit-scrollbar{height:7px}
+.brands::-webkit-scrollbar-track{background:#173a82;border-radius:99px}
+.brands::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#82a7ff,#fff);border-radius:99px;border:1px solid #173a82}
+.brands::-webkit-scrollbar-thumb:hover{background:#fff}
 .brands .bt{flex:none;padding-right:14px;border-right:2px solid #fff;font-size:13px}.brands .bt b{display:block;font-size:20px}
 .brands button{flex:none;border:0;padding:0;background:#fff;border-radius:12px;overflow:hidden;height:62px}.brands img{height:62px;display:block}
 .bn{display:flex;gap:16px;align-items:center;background:linear-gradient(100deg,#0a2463,#1a4fd6);color:#fff;border-radius:18px;padding:14px 18px;margin-bottom:14px}
@@ -224,5 +228,26 @@ function enq(pn){$("pov").classList.remove("on");$("ebox").innerHTML=`<button cl
  $("e_s").onclick=()=>{if(!v("n")||!v("e")||!v("m"))return alert("Please enter your name, email and message.");location.href="mailto:atyaquiz@gmail.com?subject="+encodeURIComponent("Enquiry: "+(v("t")||"IBRAR AHMAD store"))+"&body="+encodeURIComponent(body())};
  $("e_cp").onclick=async()=>{try{await navigator.clipboard.writeText("To: atyaquiz@gmail.com\n\n"+body());alert("Copied. Paste it into any email app.")}catch(e){alert("Copy is blocked in this browser. Email atyaquiz@gmail.com directly.")}}}
 document.addEventListener("click",e=>{const a=e.target.closest('a[href^="mailto:atyaquiz@gmail.com?subject=Enquiry"]');if(a){e.preventDefault();enq(decodeURIComponent(a.href.split("subject=")[1]).replace("Enquiry: ",""))}});
-init();route();
+function setupBrandScroll(){
+ const el=$("brands");if(!el)return;
+ let target=el.scrollLeft,frame=0;
+ const tick=()=>{
+  const max=el.scrollWidth-el.clientWidth;
+  const next=Math.max(0,Math.min(max,target));
+  el.scrollLeft+=(next-el.scrollLeft)*.16;
+  if(Math.abs(next-el.scrollLeft)>.5)frame=requestAnimationFrame(tick);
+  else frame=0;
+ };
+ el.addEventListener("mousemove",e=>{
+  if(el.scrollWidth<=el.clientWidth)return;
+  const r=el.getBoundingClientRect();
+  const ratio=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+  target=ratio*(el.scrollWidth-el.clientWidth);
+  if(!frame&&!matchMedia("(prefers-reduced-motion: reduce)").matches)frame=requestAnimationFrame(tick);
+ });
+ el.addEventListener("wheel",e=>{
+  if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();el.scrollLeft+=e.deltaY*.65}
+ },{passive:false});
+}
+init();route();setupBrandScroll();
 </script></body></html>
