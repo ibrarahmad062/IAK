@@ -73,7 +73,9 @@ h1,h2,h3,.logo{font-family:Manrope,system-ui,sans-serif;font-weight:700}
 .brands{display:flex;gap:14px;align-items:center;background:#0a2463;border-radius:18px;padding:14px 18px;margin:0 0 26px;color:#fff;overflow-x:auto;overflow-y:hidden;cursor:ew-resize;overscroll-behavior-inline:contain;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none}
 .brands::-webkit-scrollbar{display:none;width:0;height:0}
 .brands .bt{flex:none;padding-right:14px;border-right:2px solid #fff;font-size:13px}.brands .bt b{display:block;font-size:20px}
-.brands button{flex:none;border:0;padding:0;background:#fff;border-radius:12px;overflow:hidden;height:62px}.brands img{height:62px;display:block}
+.brands button{flex:none;border:0;padding:0;background:#fff;border-radius:12px;overflow:hidden;height:62px;transition:transform .25s ease;transform-origin:center}
+.brands button:hover,.brands button:focus-visible{transform:scale(1.4);z-index:1}
+.brands img{height:62px;display:block}
 .bn{display:flex;gap:16px;align-items:center;background:linear-gradient(100deg,#0a2463,#1a4fd6);color:#fff;border-radius:18px;padding:14px 18px;margin-bottom:14px}
 .bn img{width:120px;border-radius:12px}.bn a{color:#cfe0ff}.bn h1{font-size:30px}.bn p{margin:0;opacity:.9}
 </style></head><body>
